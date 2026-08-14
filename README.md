@@ -1,26 +1,27 @@
 # user_growth_app
 
-Frappe custom app for managing user activation/churn events, a growth report, and a big-screen dashboard.
+Frappe custom app for tracking user activation/churn events, with a growth report and a big-screen dashboard.
 
-## Deliverables (HR Requirement Mapping)
+## What’s included
 
-| Requirement | What’s implemented |
+| Item | Notes |
 |---|---|
-| 1) A DocType for user service activation/churn + preset mock data | DocType: `User Service Log` (`user_growth_app/user_growth/doctype/user_service_log`). Mock data is generated automatically via `after_install` in `install.py` when the app is installed. |
-| 2) A user growth report (based on #1) | Script Report: `User Growth Report` (monthly new/churn/net growth/cumulative active/churn rate/MRR delta). |
-| 3) A big-screen dashboard Page (based on #1) | Desk Page: `user-growth-dashboard` with KPI cards + 12-month trend + region/channel/plan distribution donuts, dark big-screen style, auto refresh every 30s. |
+| DocType: `User Service Log` | Stores activation/churn events (and related fields). |
+| Mock data | Seeded automatically via `after_install` in `install.py` when the app is installed. |
+| Script Report: `User Growth Report` | Monthly new/churn/net growth/cumulative active/churn rate/MRR delta + chart. |
+| Desk Page: `user-growth-dashboard` | KPI cards + 12-month trend + region/channel/plan distribution donuts, dark big-screen style, auto refresh every 30s. |
 
-## Preview URLs (after you start the bench)
+## Pages to check (after starting the bench)
 
 - DocType list: `/app/user-service-log`
 - Report: `/app/query-report/User Growth Report`
 - Dashboard Page: `/app/user-growth-dashboard`
 
-## Running Locally (Recommended: Two-Terminal Workflow)
+## Run locally (two terminals)
 
-You typically keep the dev server running in one terminal and run commands (migrate/clear-cache/etc.) in another.
+Keep the dev server running in one terminal and run one-off commands in another.
 
-### Terminal 1 (keep running)
+### Terminal 1
 
 ```bash
 cd ~/frappe-bench
@@ -28,7 +29,7 @@ source env/bin/activate
 bench start
 ```
 
-### Terminal 2 (one-off commands)
+### Terminal 2
 
 ```bash
 cd ~/frappe-bench
@@ -42,7 +43,7 @@ bench --site dev.local console
 Open Desk:
 - `http://dev.local:8000/app` (or `http://127.0.0.1:8000/app`)
 
-## Installation Option A: Docker (Fastest, No Local MariaDB/Redis/Node Setup)
+## Install option A: Docker
 
 1) Start Frappe Docker:
 
@@ -65,7 +66,7 @@ bench --site frontend migrate
 3) Open Desk:
 - `http://localhost:8080/app`
 
-## Installation Option B: Local Bench (If You Already Have Dependencies Installed)
+## Install option B: Local bench
 
 1) Create a bench and site:
 
@@ -90,7 +91,9 @@ bench --site dev.local migrate
 bench start
 ```
 
-### If you see: “App user_growth_app not in apps.txt”
+## Troubleshooting
+
+### “App user_growth_app not in apps.txt”
 
 Frappe checks the bench-wide app list in `sites/apps.txt`. Ensure it contains both lines:
 
@@ -106,7 +109,7 @@ Then retry:
 bench --site dev.local install-app user_growth_app
 ```
 
-### If you hit the Frappe v15 `pypika` resolver issue
+### Frappe v15 `pypika` resolver issue
 
 Some environments fail to resolve Frappe’s `pypika` URL dependency. This app pins the recommended commit in `requirements.txt`. If needed, install it manually:
 
@@ -122,11 +125,11 @@ Mock data is seeded automatically after app installation via:
 
 If records already exist in `User Service Log`, seeding is skipped to avoid duplicates.
 
-## Admin Password (Do I need to share it?)
+## Admin password
 
-No. Do not put any admin password into the repo or share it with HR.
+Don’t commit or share an admin password.
 
-Reviewers can set/reset it locally:
+To set/reset it locally:
 
 ```bash
 cd ~/frappe-bench
