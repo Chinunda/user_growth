@@ -1,80 +1,149 @@
 # user_growth_app
 
-Frappe 自定义 App：用户服务开通/流失数据管理、增长分析报表与数据大屏。
+Frappe custom app for managing user activation/churn events, a growth report, and a big-screen dashboard.
 
-## 交付物对照
+## Deliverables (HR Requirement Mapping)
 
-| 要求 | 实现 |
+| Requirement | What’s implemented |
 |---|---|
-| 1. 用户服务开通/流失单据（含 mock 数据） | Doctype `User Service Log`（`user_growth_app/user_growth/doctype/user_service_log`），`install.py` 的 `after_install` 钩子在装应用后自动生成约一年的模拟数据 |
-| 2. 用户增长数据报表 | Script Report `User Growth Report`（按月新增/流失/净增长/累计活跃/流失率/MRR变化） |
-| 3. 用户增长数据大屏 | Page `user-growth-dashboard`：4 张指标卡 + 12个月趋势图 + 地区/渠道/套餐三个环形图，深色大屏风格，30 秒自动刷新 |
+| 1) A DocType for user service activation/churn + preset mock data | DocType: `User Service Log` (`user_growth_app/user_growth/doctype/user_service_log`). Mock data is generated automatically via `after_install` in `install.py` when the app is installed. |
+| 2) A user growth report (based on #1) | Script Report: `User Growth Report` (monthly new/churn/net growth/cumulative active/churn rate/MRR delta). |
+| 3) A big-screen dashboard Page (based on #1) | Desk Page: `user-growth-dashboard` with KPI cards + 12-month trend + region/channel/plan distribution donuts, dark big-screen style, auto refresh every 30s. |
 
-## 快速本地搭建（两种方式任选其一）
+## Preview URLs (after you start the bench)
 
-### 方式一：Docker（推荐，最快，无需本地装 MariaDB/Redis/Node）
+- DocType list: `/app/user-service-log`
+- Report: `/app/query-report/User Growth Report`
+- Dashboard Page: `/app/user-growth-dashboard`
+
+## Running Locally (Recommended: Two-Terminal Workflow)
+
+You typically keep the dev server running in one terminal and run commands (migrate/clear-cache/etc.) in another.
+
+### Terminal 1 (keep running)
+
+```bash
+cd ~/frappe-bench
+source env/bin/activate
+bench start
+```
+
+### Terminal 2 (one-off commands)
+
+```bash
+cd ~/frappe-bench
+source env/bin/activate
+
+bench --site dev.local migrate
+bench --site dev.local clear-cache
+bench --site dev.local console
+```
+
+Open Desk:
+- `http://dev.local:8000/app` (or `http://127.0.0.1:8000/app`)
+
+## Installation Option A: Docker (Fastest, No Local MariaDB/Redis/Node Setup)
+
+1) Start Frappe Docker:
 
 ```bash
 git clone https://github.com/frappe/frappe_docker
 cd frappe_docker
 cp example.env .env
 docker compose -f pwd.yml up -d
-# 等待约 1-2 分钟数据库初始化完成后，浏览器打开 http://localhost:8080
-# 默认账号：Administrator / admin
 ```
 
-进入运行中的容器安装本 app（先把本仓库 push 到 GitHub/Gitee）：
+2) Enter container and install this app (push this repo to GitHub/Gitee first):
 
 ```bash
 docker compose -f pwd.yml exec backend bash
-bench get-app https://github.com/<你的账号>/user_growth_app
+bench get-app https://github.com/<your_account>/user_growth_app
 bench --site frontend install-app user_growth_app
 bench --site frontend migrate
 ```
 
-### 方式二：本地 bench（如已具备 Python3.10+/Node18+/MariaDB/Redis 环境）
+3) Open Desk:
+- `http://localhost:8080/app`
+
+## Installation Option B: Local Bench (If You Already Have Dependencies Installed)
+
+1) Create a bench and site:
 
 ```bash
 pip install frappe-bench
 bench init frappe-bench --frappe-branch version-15
 cd frappe-bench
 bench new-site dev.local
-bench get-app https://github.com/<你的账号>/user_growth_app
+```
+
+2) Get and install the app:
+
+```bash
+bench get-app https://github.com/<your_account>/user_growth_app
 bench --site dev.local install-app user_growth_app
+bench --site dev.local migrate
+```
+
+3) Start:
+
+```bash
 bench start
 ```
 
-## 启用调试 / 开发者模式
+### If you see: “App user_growth_app not in apps.txt”
+
+Frappe checks the bench-wide app list in `sites/apps.txt`. Ensure it contains both lines:
 
 ```bash
-bench --site <site名> set-config developer_mode 1
-bench --site <site名> set-config allow_tests 1
-bench --site <site名> clear-cache
-bench restart   # docker 环境下可 docker compose restart
+cd ~/frappe-bench
+printf "frappe\nuser_growth_app\n" > sites/apps.txt
+cat sites/apps.txt
 ```
 
-开启 `developer_mode` 后：
-- Doctype / Report / Page 的改动会直接写回本地代码文件（而不是只存数据库），便于版本控制；
-- `bench start` 以开发模式运行，前端资源自动 build/reload；
-- 报错会展示完整 Python Traceback（Desk 右上角错误日志 / 浏览器 console）。
+Then retry:
 
-调试代码可用 `bench --site <site名> console` 进入交互式 Python shell 直接调用/断点排查，
-或在 VS Code 中通过 `bench` 的 `--attach-debugger` 方式挂调试器。
+```bash
+bench --site dev.local install-app user_growth_app
+```
 
-## 效果预览路径
+### If you hit the Frappe v15 `pypika` resolver issue
 
-- 单据列表：`/app/user-service-log`
-- 报表：`/app/query-report/User Growth Report`
-- 大屏：`/app/user-growth-dashboard`
+Some environments fail to resolve Frappe’s `pypika` URL dependency. This app pins the recommended commit in `requirements.txt`. If needed, install it manually:
 
-## 目录结构
+```bash
+pip install pypika@git+https://github.com/frappe/pypika.git@2c50e6142b2d61d2d243e466fdd5dc03b3d918f2
+```
+
+## Mock Data Seeding
+
+Mock data is seeded automatically after app installation via:
+- `hooks.py` → `after_install = "user_growth_app.install.after_install"`
+- `install.py` generates ~12 months of sample events.
+
+If records already exist in `User Service Log`, seeding is skipped to avoid duplicates.
+
+## Admin Password (Do I need to share it?)
+
+No. Do not put any admin password into the repo or share it with HR.
+
+Reviewers can set/reset it locally:
+
+```bash
+cd ~/frappe-bench
+source env/bin/activate
+bench --site dev.local set-admin-password
+```
+
+If you’re using Docker, replace the site name accordingly (e.g. `frontend`).
+
+## Project Structure
 
 ```
 user_growth_app/
 ├── user_growth_app/
 │   ├── hooks.py
-│   ├── install.py                 # after_install 生成 mock 数据
-│   ├── api.py                     # 大屏用的聚合数据接口
+│   ├── install.py                 # after_install mock data seeding
+│   ├── api.py                     # dashboard aggregation API
 │   └── user_growth/
 │       ├── doctype/user_service_log/
 │       ├── report/user_growth_report/
